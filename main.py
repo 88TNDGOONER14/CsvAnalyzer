@@ -115,15 +115,19 @@ class DiagramFrame(BaseFrame):
         ax = fig.add_subplot(111)
         ax.set_facecolor("#333333")
 
-        grouped_data = csv.Data.groupby("category")["price"].sum()
 
-        ax.pie(
-            grouped_data.values,
-            labels=grouped_data.index,
-            autopct="%1.1f%%",
-            startangle=90,
-            textprops={"color": text_color, "fontsize": 11}
-        )
+        if csv.Data.empty or csv.Data["price"].sum() <= 0:
+            ax.text(0.5, 0.5, "Нет данных", color=text_color, fontsize=16, ha="center", va="center")
+            ax.axis("off")
+        else:
+            grouped_data = csv.Data.groupby("category")["price"].sum()
+            ax.pie(
+                grouped_data.values,
+                labels=grouped_data.index,
+                autopct="%1.1f%%",
+                startangle=90,
+                textprops={"color": text_color, "fontsize": 11}
+            )
         ax.set_title(color=text_color, fontsize=14, pad=10, label=None)
 
         canvas = FigureCanvasTkAgg(fig, master=self.contentFrame)
