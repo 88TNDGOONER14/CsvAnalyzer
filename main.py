@@ -4,6 +4,7 @@ from tkinter import filedialog
 from datetime import datetime
 import matplotlib.figure as mpl
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import os
 
 ctk.set_appearance_mode("system")
 ctk.set_default_color_theme("blue")
@@ -29,6 +30,10 @@ class CsvWorker:
         self.load(path)
 
     def load(self, path):
+        if not os.path.exists(path):
+            df = pd.DataFrame(columns=["date", "category", "price", "about"])
+            df.to_csv(path, index=False)
+
         self.current_path = path
         self.Data = pd.read_csv(path)
         self.recalculate()
