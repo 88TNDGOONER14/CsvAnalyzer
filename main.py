@@ -29,6 +29,10 @@ class CsvWorker:
         self.load(path)
 
     def load(self, path):
+        if not os.path.exists(path):
+            df = pd.DataFrame(columns=["date", "category", "price", "about"])
+            df.to_csv(path, index=False)
+
         self.current_path = path
         self.Data = pd.read_csv(path)
         self.recalculate()
