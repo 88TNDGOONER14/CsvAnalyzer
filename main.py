@@ -8,19 +8,34 @@ import os
 
 ctk.set_appearance_mode("system")
 ctk.set_default_color_theme("blue")
+FACE_COLOR: str
+TEXT_COLOR: str
+ACCENT_COLOR: str
 
+if ctk.get_appearance_mode() == "Dark":
+    CURRENT_THEME = ctk.get_appearance_mode()
+    FACE_COLOR = "#333333"
+    TEXT_COLOR = "#fff"
+    ACCENT_COLOR = "gray"
+
+elif ctk.get_appearance_mode() == "Light":
+    CURRENT_THEME = ctk.get_appearance_mode()
+    FACE_COLOR = "#CFCFCF"
+    TEXT_COLOR = "#000"
+    ACCENT_COLOR = "#BABABA"
 
 class BaseFrame(ctk.CTkFrame):
     def __init__(self, master, textLabel, setpady=(0, 0), setpadx=(0, 0), **kwargs):
         super().__init__(master=master, corner_radius=10, **kwargs)
-        label = ctk.CTkLabel(self, text=textLabel, fg_color="gray", corner_radius=10)
-        label.grid_configure(column=0, row=0, sticky="ew")
+        label = ctk.CTkLabel(self, text=textLabel, fg_color=ACCENT_COLOR, corner_radius=10)
+
+        label.grid_configure(column=0, row=0, sticky="ew", pady=(5,5), padx=(5,5), )
         self.grid_configure(sticky="nsew", pady=setpady, padx=setpadx)
         self.columnconfigure(0, weight=1)
         self.rowconfigure(1, weight=1)
 
         self.contentFrame = ctk.CTkFrame(self, fg_color='transparent')
-        self.contentFrame.grid_configure(row=1, column=0, pady=(0, 10))
+        self.contentFrame.grid_configure(row=1, column=0, pady=(0, 5), padx = 5)
         self.contentFrame.columnconfigure(0, weight=1)
         self.contentFrame.grid_configure(sticky="nsew")
 
@@ -113,16 +128,14 @@ class MathFrame(BaseFrame):
 class DiagramFrame(BaseFrame):
     def __init__(self, master):
         super().__init__(master=master, textLabel="Диаграмма расходов по категориям", setpadx=(0, 10), setpady=(10, 10))
-
-        text_color = "#ffffff"
-
-        fig = mpl.Figure(figsize=(5, 4), dpi=100, facecolor="#333333")
+        fig = mpl.Figure(figsize=(5, 4), dpi=100, facecolor=FACE_COLOR)
         ax = fig.add_subplot(111)
-        ax.set_facecolor("#333333")
-
-
-        if csv.Data.empty or csv.Data["price"].sum() <= 0:
-            ax.text(0.5, 0.5, "Нет данных", color=text_color, fontsize=16, ha="center", va="center")
+        ax.set_facecolor(FACE_COLOR)
+        if csv.Data.empty:
+            ax.text(0.5, 0.5, "Нет данных", color=TEXT_COLOR, fontsize=16, ha="center", va="center")
+            ax.axis("off")
+        elif (csv.Data["price"] < 0).any() or (csv.Data["price"]).sum() == 0:
+            ax.text(0.5, 0.5, "Некорректные данные таблицы значений", color=TEXT_COLOR, fontsize=16, ha="center", va="center")
             ax.axis("off")
         else:
             grouped_data = csv.Data.groupby("category")["price"].sum()
@@ -131,9 +144,10 @@ class DiagramFrame(BaseFrame):
                 labels=grouped_data.index,
                 autopct="%1.1f%%",
                 startangle=90,
-                textprops={"color": text_color, "fontsize": 11}
+                textprops={"color": TEXT_COLOR, "fontsize": 11}
             )
-        ax.set_title(color=text_color, fontsize=14, pad=10, label=None)
+
+        ax.set_title(color=TEXT_COLOR, fontsize=14, pad=10, label=None)
 
         canvas = FigureCanvasTkAgg(fig, master=self.contentFrame)
         canvas.draw()
@@ -175,7 +189,6 @@ class TableActions(BaseFrame):
 
     def save_file(self):
         csv.Data.to_csv(csv.current_path, index=False)
-        print("Сохранено в:", csv.current_path)
 
     def export_file(self):
         path = filedialog.asksaveasfilename(
@@ -184,8 +197,6 @@ class TableActions(BaseFrame):
         )
         if path:
             csv.Data.to_csv(path, index=False)
-            print("Экспортировано в:", path)
-
 
 class MainTab(ctk.CTkFrame):
     def __init__(self, master):
@@ -254,6 +265,7 @@ class SecondTab(ctk.CTkFrame):
 
         e3 = ctk.CTkEntry(row_frame)
         e3.insert(0, str(p))
+        e3.bind("<KeyRelease>", self.format_price)
         e3.pack(side="left", expand=True, fill="x", padx=2)
 
         e4 = ctk.CTkEntry(row_frame)
@@ -313,16 +325,27 @@ class SecondTab(ctk.CTkFrame):
             else:
                 entry.configure(border_color="#ff4d4d")
 
+    def format_price(self, event):
+        entry = event.widget.master
+        val_str = entry.get().replace(",", ".").strip()
+
+        try:
+            if float(val_str) > 0:
+                entry.configure(border_color=["#979DA2", "#565B5E"])
+            else:
+                entry.configure(border_color="#ff4d4d")
+        except ValueError:
+            entry.configure(border_color="#ff4d4d")
+
 
 class TabView(ctk.CTkTabview):
     def __init__(self, master, **kwargs):
         super().__init__(master, **kwargs)
-
         self.add("Анализ таблицы")
         self.add("Редактирование таблицы")
+
         MainTab(master=self.tab("Анализ таблицы")).pack(fill="both", expand=True)
         SecondTab(master=self.tab("Редактирование таблицы")).pack(fill="both", expand=True)
-
 
 class App(ctk.CTk):
     def __init__(self):
@@ -334,7 +357,6 @@ class App(ctk.CTk):
         self.geometry("1280x720")
         self.rowconfigure(0, weight=1)
         self.mainloop()
-
 
 if __name__ == '__main__':
     app = App()
