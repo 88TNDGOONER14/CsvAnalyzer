@@ -39,6 +39,7 @@ class BaseFrame(ctk.CTkFrame):
         self.contentFrame.columnconfigure(0, weight=1)
         self.contentFrame.grid_configure(sticky="nsew")
 
+import casino
 
 class CsvWorker:
     def __init__(self, path="data.csv"):
@@ -343,9 +344,11 @@ class TabView(ctk.CTkTabview):
         super().__init__(master, **kwargs)
         self.add("Анализ таблицы")
         self.add("Редактирование таблицы")
+        self.add("Казино")
 
         MainTab(master=self.tab("Анализ таблицы")).pack(fill="both", expand=True)
         SecondTab(master=self.tab("Редактирование таблицы")).pack(fill="both", expand=True)
+        casino.CasinoTab(master = self.tab("Казино")).pack(fill="both", expand=True)
 
 class App(ctk.CTk):
     def __init__(self):
